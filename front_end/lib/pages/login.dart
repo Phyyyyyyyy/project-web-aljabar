@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/gestures.dart';
-import '../beranda/beranda.dart';
+import '../pages/beranda.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class BerandaLogin extends StatefulWidget {
   const BerandaLogin({super.key});
@@ -13,7 +14,10 @@ class _BerandaLoginState extends State<BerandaLogin> {
   Offset _cardOffset = Offset.zero;
   int _dipilih = 0;
   final _usernameController = TextEditingController();
+  final _emailController = TextEditingController();
   final _katasandiController = TextEditingController();
+
+
 
   void _login() {
     if (_usernameController.text.trim().isEmpty ||
@@ -23,13 +27,65 @@ class _BerandaLoginState extends State<BerandaLogin> {
       );
       return;
     }
-
+  
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => const HalamanBeranda()),
     );
   }
   
+  Future<void> _register() async {
+    final username = _usernameController.text.trim();
+    final email = _emailController.text.trim();
+    final password = _katasandiController.text;
+
+    if (username.isEmpty || email.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Isi username, email, dan password dulu')),
+      );
+      return;
+    }
+
+    try {
+      final result = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: email,
+        password: password,
+      );
+
+      final user = result.user;
+      if (user == null) {
+        await FirebaseAuth.instance.signOut();
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Data akun baru tidak ditemukan')),
+        );
+        return;
+      }
+
+      await user.updateDisplayName(username);
+      await FirebaseAuth.instance.signOut();
+
+      if (!mounted) return;
+      _usernameController.clear();
+      _emailController.clear();
+      _katasandiController.clear();
+      setState(() {
+        _dipilih = 0;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Akun berhasil dibuat. Silakan login.')),
+      );
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Pendaftaran gagal: ${error.message ?? error.code}'),
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -53,9 +109,9 @@ class _BerandaLoginState extends State<BerandaLogin> {
                     begin: Alignment.centerLeft,
                     end: AlignmentGeometry.centerRight,
                     colors: [
-                      Color(0xFF8ECCFF),
-                      Color(0xFFFFD0D0),
-                      Color(0xFFF3A6FF),
+                      Color.fromARGB(255, 83, 178, 255),
+                      Color.fromARGB(255, 255, 117, 117),
+                      Color.fromARGB(255, 240, 146, 255),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(20),
@@ -278,10 +334,11 @@ class _BerandaLoginState extends State<BerandaLogin> {
                                       ]
                                     ),
                                     child: TextField(
-                                      controller: _usernameController,
+                                      controller: _emailController,
+                                      keyboardType: TextInputType.emailAddress,
                                       style: const TextStyle(fontFamily: 'PixelifySans'),
                                       decoration: InputDecoration(
-                                        hintText: 'Username',
+                                        hintText: 'Email',
                                         border: InputBorder.none,
                                         contentPadding:
                                             const EdgeInsets.symmetric(
@@ -370,10 +427,172 @@ class _BerandaLoginState extends State<BerandaLogin> {
                           )
                           : _dipilih == 1
                               ? Column(
-                                  children: [
-                                    const Text('Register'),
-                                  ],
-                                )
+                                  mainAxisAlignment: MainAxisAlignment.start,
+                            children: [
+                              Image.asset(
+                                'assets/pages_login/WhatsApp Image 2026-12-03 at 23.34.07.png',
+                                width: 400,
+                                height: 150,
+                                fit: BoxFit.contain,
+                              ),
+                              const SizedBox(height: 20),
+                              const SizedBox(height: 20),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Image.asset(
+                                    'assets/pages_login/mail.png',
+                                    width: 40,
+                                    height: 40,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Container(
+                                    width: 300,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF8ECCFF),
+                                      borderRadius: BorderRadius.circular(5),
+                                      boxShadow: const[
+                                        BoxShadow(
+                                          color: Color(0x668ECCFF),
+                                          offset: Offset(-2, -2),
+                                        ),
+                                      ]
+                                    ),
+                                    child: TextField(
+                                      controller: _usernameController,
+                                      style: const TextStyle(fontFamily: 'PixelifySans'),
+                                      decoration: InputDecoration(
+                                        hintText: 'Buat username hehe',
+                                        border: InputBorder.none,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 12,
+                                            ),
+                                        hintStyle: TextStyle(fontFamily: 'PixelifySans')
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Image.asset(
+                                    'assets/pages_login/mail.png',
+                                    width: 40,
+                                    height: 40,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Container(
+                                    width: 300,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF8ECCFF),
+                                      borderRadius: BorderRadius.circular(5),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x668ECCFF),
+                                          offset: Offset(-2, -2),
+                                        ),
+                                      ],
+                                    ),
+                                    child: TextField(
+                                      controller: _emailController,
+                                      keyboardType: TextInputType.emailAddress,
+                                      style: const TextStyle(
+                                        fontFamily: 'PixelifySans',
+                                      ),
+                                      decoration: InputDecoration(
+                                        hintText: 'Masukkan email',
+                                        border: InputBorder.none,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                          horizontal: 14,
+                                          vertical: 12,
+                                        ),
+                                        hintStyle: const TextStyle(
+                                          fontFamily: 'PixelifySans',
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Image.asset(
+                                    'assets/pages_login/search.png',
+                                    width: 40,
+                                    height: 40,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Container(
+                                    width: 300,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF8ECCFF),
+                                      borderRadius: BorderRadius.circular(5),
+                                      boxShadow: const[
+                                        BoxShadow(
+                                          color: Color(0x668ECCFF),
+                                          offset: Offset(-2, -2),
+                                        ),
+                                      ]
+                                    ),
+                                    child: TextField(
+                                      controller: _katasandiController,
+                                      onSubmitted: (_) => _register(),
+                                      obscureText: true,
+                                      style: const TextStyle(fontFamily: 'PixelifySans'),
+                                      decoration: InputDecoration(
+                                        hintText: 'Buat sandi kamu hehe',
+                                        border: InputBorder.none,
+                                        contentPadding:
+                                            const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 12,
+                                            ),
+                                        hintStyle: TextStyle(fontFamily: 'PixelifySans')
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 20),
+                                  Container(
+                                    height: 40,
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(5),
+                                      boxShadow: const [
+                                        BoxShadow(
+                                          color: Color(0x668ECCFF),
+                                          offset: Offset(4, 4), // kanan 4, bawah 4
+                                          blurRadius: 4,
+                                        ),
+                                      ],
+                                    ),
+                                    child: ElevatedButton(
+                                      onPressed: _register,
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: const Color(0xFF8ECCFF),
+                                        foregroundColor: Colors.black,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadiusGeometry.circular(5),
+                                        ),
+                                      ),
+                                      child: const Text(
+                                        'Registere',
+                                        style: TextStyle(
+                                          fontFamily: 'PixelifySans',
+                                          fontSize: 16,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            )
                               : Column(
                                   children: [
                                     const Text(
