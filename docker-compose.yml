@@ -1,0 +1,75 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: detmatrix-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?Set DB_NAME in the login-service .env file}
+      POSTGRES_USER: ${DB_USER:?Set DB_USER in the login-service .env file}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the login-service .env file}
+    ports:
+      - "5000:5432"
+    volumes:
+      - detmatrix_data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  login-service:
+    build:
+      context: ./services/login-service
+    restart: unless-stopped
+    env_file:
+      - ./services/login-service/.env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    ports:
+      - "8001:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  profile-service:
+    build:
+      context: ./services/profile-service
+    restart: unless-stopped
+    env_file:
+      - ./services/login-service/.env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    ports:
+      - "8002:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  subscription-service:
+    build:
+      context: ./services/subscription-service
+    restart: unless-stopped
+    env_file:
+      - ./services/login-service/.env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    ports:
+      - "8003:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    image: nginx:alpine
+    restart: unless-stopped
+    volumes:
+      - ./apps/build/web:/usr/share/nginx/html:ro
+    ports:
+      - "8080:80"
+
+volumes:
+  detmatrix_data:

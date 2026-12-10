@@ -1,0 +1,104 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:http/http.dart' as http;
+
+class ApiException implements Exception {
+  const ApiException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+class ApiClient {
+  ApiClient._();
+
+  static String get _apiHost {
+    final host = Uri.base.host;
+    return host.isEmpty ? '127.0.0.1' : host;
+  }
+
+  static String get authBaseUrl => 'http://$_apiHost:8001';
+  static String get profileBaseUrl => 'http://$_apiHost:8002';
+  static String get subscriptionBaseUrl => 'http://$_apiHost:8003';
+
+  static final http.Client _client = http.Client();
+
+  static Future<Map<String, dynamic>> get(String url, {String? token}) {
+    return _send(_client.get(Uri.parse(url), headers: _headers(token)));
+  }
+
+  static Future<Map<String, dynamic>> post(
+    String url,
+    Map<String, dynamic> body, {
+    String? token,
+  }) {
+    return _send(
+      _client.post(
+        Uri.parse(url),
+        headers: _headers(token),
+        body: jsonEncode(body),
+      ),
+    );
+  }
+
+  static Future<Map<String, dynamic>> patch(
+    String url,
+    Map<String, dynamic> body, {
+    String? token,
+  }) {
+    return _send(
+      _client.patch(
+        Uri.parse(url),
+        headers: _headers(token),
+        body: jsonEncode(body),
+      ),
+    );
+  }
+
+  static Map<String, String> _headers(String? token) {
+    return {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      if (token != null) 'Authorization': 'Bearer $token',
+    };
+  }
+
+  static Future<Map<String, dynamic>> _send(
+    Future<http.Response> request,
+  ) async {
+    late final http.Response response;
+    try {
+      response = await request.timeout(const Duration(seconds: 15));
+    } on TimeoutException {
+      throw const ApiException('Server terlalu lama merespons.');
+    } on http.ClientException {
+      throw const ApiException(
+        'Tidak dapat terhubung ke server. Pastikan Docker Compose berjalan.',
+      );
+    }
+
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(response.body);
+    } on FormatException {
+      throw const ApiException('Server mengirim respons yang tidak valid.');
+    }
+
+    if (decoded is! Map<String, dynamic>) {
+      throw const ApiException('Format respons server tidak dikenali.');
+    }
+
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      final detail = decoded['detail'];
+      final message = detail is String
+          ? detail
+          : 'Permintaan gagal (${response.statusCode}).';
+      throw ApiException(message);
+    }
+
+    return decoded;
+  }
+}
