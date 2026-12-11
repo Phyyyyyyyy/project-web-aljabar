@@ -2,8 +2,10 @@ import importlib.util
 import sys
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 
 ROOT_DIR = Path(__file__).resolve().parent
 SERVICES_DIR = ROOT_DIR / "services"
@@ -12,6 +14,7 @@ LOGIN_SERVICE_DIR = SERVICES_DIR / "login-service"
 if str(LOGIN_SERVICE_DIR) not in sys.path:
     sys.path.insert(0, str(LOGIN_SERVICE_DIR))
 
+from app.database import engine  # noqa: E402
 from app.routes import router as login_router  # noqa: E402
 
 
@@ -56,6 +59,27 @@ app.add_middleware(
 @app.get("/")
 def root():
     return {"status": "ok", "service": "DetMatrix Unified API"}
+
+
+@app.get("/health/db")
+def health_db():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        return {"status": "ok", "database": "connected"}
+    except Exception as exc:
+        return JSONResponse(
+            status_code=500,
+            content={"status": "error", "error_type": type(exc).__name__},
+        )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"detail": f"Internal server error ({type(exc).__name__})"},
+    )
 
 
 app.include_router(login_router)
