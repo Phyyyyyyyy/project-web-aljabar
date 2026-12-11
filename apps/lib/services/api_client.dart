@@ -15,14 +15,37 @@ class ApiException implements Exception {
 class ApiClient {
   ApiClient._();
 
+  static const String _configuredAuthBaseUrl = String.fromEnvironment(
+    'AUTH_BASE_URL',
+  );
+  static const String _configuredProfileBaseUrl = String.fromEnvironment(
+    'PROFILE_BASE_URL',
+  );
+  static const String _configuredSubscriptionBaseUrl = String.fromEnvironment(
+    'SUBSCRIPTION_BASE_URL',
+  );
+
   static String get _apiHost {
     final host = Uri.base.host;
     return host.isEmpty ? '127.0.0.1' : host;
   }
 
-  static String get authBaseUrl => 'http://$_apiHost:8001';
-  static String get profileBaseUrl => 'http://$_apiHost:8002';
-  static String get subscriptionBaseUrl => 'http://$_apiHost:8003';
+  static String _resolveBaseUrl(String configured, int localPort) {
+    final trimmed = configured.trim();
+    if (trimmed.isNotEmpty) {
+      return trimmed.endsWith('/')
+          ? trimmed.substring(0, trimmed.length - 1)
+          : trimmed;
+    }
+    return 'http://$_apiHost:$localPort';
+  }
+
+  static String get authBaseUrl =>
+      _resolveBaseUrl(_configuredAuthBaseUrl, 8001);
+  static String get profileBaseUrl =>
+      _resolveBaseUrl(_configuredProfileBaseUrl, 8002);
+  static String get subscriptionBaseUrl =>
+      _resolveBaseUrl(_configuredSubscriptionBaseUrl, 8003);
 
   static final http.Client _client = http.Client();
 
