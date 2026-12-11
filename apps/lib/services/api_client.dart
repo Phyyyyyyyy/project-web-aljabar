@@ -30,22 +30,34 @@ class ApiClient {
     return host.isEmpty ? '127.0.0.1' : host;
   }
 
-  static String _resolveBaseUrl(String configured, int localPort) {
-    final trimmed = configured.trim();
-    if (trimmed.isNotEmpty) {
-      return trimmed.endsWith('/')
-          ? trimmed.substring(0, trimmed.length - 1)
-          : trimmed;
+  static String _resolveBaseUrl(
+    String configured,
+    int localPort, {
+    String fallbackConfigured = '',
+  }) {
+    for (final candidate in [configured, fallbackConfigured]) {
+      final trimmed = candidate.trim();
+      if (trimmed.isNotEmpty) {
+        return trimmed.endsWith('/')
+            ? trimmed.substring(0, trimmed.length - 1)
+            : trimmed;
+      }
     }
     return 'http://$_apiHost:$localPort';
   }
 
   static String get authBaseUrl =>
       _resolveBaseUrl(_configuredAuthBaseUrl, 8001);
-  static String get profileBaseUrl =>
-      _resolveBaseUrl(_configuredProfileBaseUrl, 8002);
-  static String get subscriptionBaseUrl =>
-      _resolveBaseUrl(_configuredSubscriptionBaseUrl, 8003);
+  static String get profileBaseUrl => _resolveBaseUrl(
+    _configuredProfileBaseUrl,
+    8002,
+    fallbackConfigured: _configuredAuthBaseUrl,
+  );
+  static String get subscriptionBaseUrl => _resolveBaseUrl(
+    _configuredSubscriptionBaseUrl,
+    8003,
+    fallbackConfigured: _configuredAuthBaseUrl,
+  );
 
   static final http.Client _client = http.Client();
 
