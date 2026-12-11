@@ -1,4 +1,5 @@
 import importlib.util
+import re
 import sys
 from pathlib import Path
 
@@ -68,9 +69,15 @@ def health_db():
             conn.execute(text("SELECT 1"))
         return {"status": "ok", "database": "connected"}
     except Exception as exc:
+        raw = str(getattr(exc, "orig", exc))
+        sanitized = re.sub(r"://[^@]+@", "://***@", raw)
         return JSONResponse(
             status_code=500,
-            content={"status": "error", "error_type": type(exc).__name__},
+            content={
+                "status": "error",
+                "error_type": type(exc).__name__,
+                "detail": sanitized,
+            },
         )
 
 
