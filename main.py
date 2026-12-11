@@ -5,7 +5,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
+ROOT_DIR = Path(__file__).resolve().parent
 SERVICES_DIR = ROOT_DIR / "services"
 LOGIN_SERVICE_DIR = SERVICES_DIR / "login-service"
 
@@ -51,6 +51,12 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/")
+def root():
+    return {"status": "ok", "service": "DetMatrix Unified API"}
+
 
 app.include_router(login_router)
 app.include_router(profile_router)
